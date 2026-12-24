@@ -970,6 +970,8 @@ Where a provider publishes an operation only within a facet written for another 
 
 **Billing, Invoice, Accounting.** Logistics calls none of them. Usage and freight evidence map to Billing `receiveEvidence` (the arrangement, item and policy references come from Billing's configuration), Invoice `receiveSourceEvidence` and Accounting `handleSourceFact` with `ownerRef` naming the Logistics record and revision.
 
+**Delivery options.** Checkout's design consumes `carrier-services`: `listServices` and `estimateFreight`, under its registered service identity holding `logistics.service:read` and `logistics.cost:read`, never the buyer's. It shows only what the buyer may see. An estimate is identified by `serviceId`, `rateRevision` and `expiry`; it is not a commitment, and Logistics gives none until a tender is accepted or despatch is released.
+
 **Reporting, Search, Privacy.** `contributions.sources` implements `ReportSource` (the measures under `getSummary`, never mixing currencies), `SearchSourceProvider` (reference, permitted description, status, service and location label; no contact, proof or trail) and `SourceOwnerPort`.
 
 **Checkout, Pricing, Order, Manufacturing, Warehouse, Shopping Basket, Marketplace.** None publishes a transport-facing interface, so there is nothing to map. They use `estimateFreight`, the shipment methods and events, and their contracts must conform to this one. Manufacturing's `transport-tracking` need is met by `getTracking` and events.
