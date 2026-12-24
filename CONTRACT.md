@@ -746,6 +746,23 @@ interface LogisticsAuditFact {
 
 `type` is `logistics.audit.<name>`, where `<name>` is the kebab-case form of each changing method, or `sensitive-read`, `proof-disclosure`, `recipient-disclosure`, `export-delivery`, `denied-access`, `source-reconciliation`, `recovery`, `disposition` or `policy-decision`. The intent for a significant effect is captured in the same transaction; without it the effect refuses. Where policy requires confirmed independent evidence before release or disclosure, the operation is held until Audit accepts it. Ordinary evidence relays durably and shows as pending. An Audit outage cannot undo a physical fact.
 
+`contributions.audit` names are registered as Audit event definitions. The host supplies policy, classification, purpose and retention values, and may raise a tier but not lower it.
+
+| Names (`logistics.audit.` prefix) | Family | Capture tier |
+|---|---|---|
+| `denied-access` | 2 | `standard` |
+| `sensitive-read`, `recipient-disclosure` | 7 | `controlled` |
+| `proof-disclosure` | 7 | `critical` |
+| `export-delivery` | 7, 8 | `critical` |
+| `release-despatch`, `revoke-release`, `approve-despatch`, `approve-route`, `publish-route`, `verify-proof`, `correct-fact` | 5 | `critical` |
+| `apply-disposition`, `archive-shipment`, `disposition` | 8 | `critical` |
+| `request-settings-change`, `save-service`, `save-rate` | 4 | `controlled` |
+| `request-tender`, `cancel-tender`, `reconcile-tender`, `accept-provider-callback`, `ingest-source-evidence`, `source-reconciliation` | 12 | `controlled` |
+| `import-data`, `export-data` | 5, 8 | `controlled` |
+| `policy-decision` | 5 | `controlled` |
+| `cancel-operation`, `retry-operation`, `run-maintenance`, `recovery` | 13 | `controlled` |
+| Every other changing method | 5 | `standard` |
+
 ### Diagnostics
 
 Codes `logistics.log.<name>`: `startup`, `shutdown`, `readiness-change`, `recovery-completed` (info); `validation-failed`, `access-denied`, `conflict`, `route-infeasible`, `optimisation-timeout`, `stale-source`, `provider-timeout`, `retry`, `capacity-limited` (warning); `dependency-unavailable`, `configuration-invalid`, `provider-invalid`, `commit-unknown`, `reconciliation-failed`, `job-failed`, `outbox-backlog`, `audit-pending`, `storage-failure`, `unexpected-error` (error); `integrity-failure`, `isolation-failure`, `recovery-failed` (critical). Never addresses, signatures, positions, label contents, tokens, query payloads or secrets. Metric labels carry no personal identifiers.
