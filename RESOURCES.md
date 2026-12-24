@@ -95,6 +95,13 @@ Normative for the interface consumed, once the provider is implemented and accep
 | Invoice contract | Source evidence consumer | [CONTRACT.md](https://github.com/nuxt-layers/invoice/blob/master/CONTRACT.md) |
 | Accounting contract | Source fact consumer | [CONTRACT.md](https://github.com/nuxt-layers/accounting/blob/master/CONTRACT.md) |
 | Checkout contract | Delivery option consumer | [CONTRACT.md](https://github.com/nuxt-layers/checkout/blob/master/CONTRACT.md) |
+| Integrations contract | Carrier and routing operations, callback evidence | [CONTRACT.md](https://github.com/nuxt-layers/integrations/blob/master/CONTRACT.md) |
+| Order contract | Obligation read-back facet | [CONTRACT.md](https://github.com/nuxt-layers/order/blob/master/CONTRACT.md) |
+| Party contract | Party fact facet | [CONTRACT.md](https://github.com/nuxt-layers/party/blob/master/CONTRACT.md) |
+| Help contract | Help contributions | [CONTRACT.md](https://github.com/nuxt-layers/help/blob/master/CONTRACT.md) |
+| Shopping Basket contract | Delivery option consumer | [CONTRACT.md](https://github.com/nuxt-layers/shopping-basket/blob/master/CONTRACT.md) |
+| Export contract | Expanded document formats | [CONTRACT.md](https://github.com/nuxt-layers/export/blob/master/CONTRACT.md) |
+| Theme Manager contract | Presentation theme | [CONTRACT.md](https://github.com/nuxt-layers/theme-manager/blob/master/CONTRACT.md) |
 | Conceptual designs of other capabilities | Interfaces not yet published | [capabilities](https://github.com/nuxt-layers/architecture/tree/master/docs/capabilities) |
 
 ## Shared repository resources

@@ -23,7 +23,7 @@ After implementation acceptance, declare `"@nuxt-layers/logistics": "github:nuxt
 |---|---|---|
 | `@nuxt-layers/logistics` | `composeLogistics`, `LogisticsRuntime`, `LogisticsService`, `LogisticsError`, every type below | Server |
 | `@nuxt-layers/logistics/contracts` | Types, JSON Schemas, permission, setting, error and event declarations | Server and browser; no Node, Nuxt or Vue imports |
-| `@nuxt-layers/logistics/adapters` | Adapters from published provider contracts to Logistics' ports, and Logistics' source contributions | Server |
+| `@nuxt-layers/logistics/adapters` | Adapters between published provider and consumer contracts and Logistics, and Logistics' source contributions | Server |
 | `@nuxt-layers/logistics/migrations` | `migrateLogistics` | Server, migration credential |
 | `@nuxt-layers/logistics/testing` | `createLogisticsSubstitute` and the conformance suite | Test only |
 | `@nuxt-layers/logistics/nuxt` | Optional Nuxt layer: HTTP routes, pages, components, `useLogistics` | Nuxt |
@@ -143,6 +143,7 @@ Precedence is legal, security and domain invariants, then the platform ceiling, 
 | `carriers` | Carrier mode | Integrations | No tenders or callbacks; manual and own-fleet work continues |
 | `roadNetwork` | For matrix optimisation | Replaceable routing provider | Manual sequencing with unknown travel values |
 | `files` | For retained bytes and attachments | Storage, Content Security | Proof that needs an attachment stays pending; exports stream |
+| `exporter` | For PDF, XLSX and ODS | Export | Those formats refuse `logistics.export-incompatible`; native formats work |
 | `entitlement` | When commercially limited | Subscription | Unknown required entitlement refuses new admission; existing custody is protected |
 | `notices`, `tasks` | No | Notifications, Task | Native queues still show the condition |
 | `cache` | No | Caching | Reads go to the database |
@@ -209,7 +210,7 @@ interface LogisticsBindings {
   constraints?: { check(c: CallContext, input: { scope: Scope; action: 'move'|'release'|'disclose'|'retain'|'dispose'; subject: ExternalReference; facts: Readonly<Record<string, string>> }): Call<Fact> }
   obligations?: {
     read(c: CallContext, obligation: ExternalReference): Call<{ fact: Fact; lines: readonly { lineId: string; quantity: Decimal; unit: string }[] }>
-    party(c: CallContext, party: ExternalReference): Call<{ fact: Fact; label: string }>
+    party(c: CallContext, party: ExternalReference): Call<{ fact: Fact; label?: string }>
   }
   readiness?: {
     physical(c: CallContext, input: { scope: Scope; shipment: ID; lines: readonly CargoLine[] }): Call<Fact>   // picked, packed, staged, handed over
@@ -224,9 +225,10 @@ interface LogisticsBindings {
     reservation(c: CallContext, reservation: ExternalReference): Call<Fact>   // verifies only; Logistics never books implicitly
   }
   carriers?: {
-    submit(c: CallContext, input: { connection: ExternalReference; operation: 'quote'|'book'|'cancel'; providerKey: string; payload: unknown }): Call<CarrierOutcome>
-    readBack(c: CallContext, input: { connection: ExternalReference; providerKey: string; remoteId?: string }): Call<CarrierOutcome>
-    verifyCallback(c: CallContext, input: { connection: ID; headers: Readonly<Record<string, string>>; body: Uint8Array }): Call<CarrierEvent>
+    capabilities(c: CallContext, connection: ExternalReference): Call<{ functions: readonly CarrierFunction[]; idempotent: boolean; readBack: boolean }>
+    submit(c: CallContext, input: { connection: ExternalReference; operation: CarrierFunction; target: ExternalReference; operationKey: string; payload: CarrierPayload }): Call<CarrierOutcome>
+    readBack(c: CallContext, input: { attempt: ExternalReference; reason: string; operationKey: string }): Call<CarrierOutcome>
+    acknowledge(c: CallContext, input: { evidence: ExternalReference; disposition: 'accepted'|'rejected'|'conflict'; operationKey: string }): Call<{ receipt: ExternalReference }>
   }
   roadNetwork?: { matrix(c: CallContext, input: { stops: readonly { id: ID; location: StopLocation }[]; mode: Mode; vehicle?: Capacity; departure: Instant }): Call<TravelMatrix> }
   files?: {
@@ -235,16 +237,24 @@ interface LogisticsBindings {
     deliver(c: CallContext, storageRef: ExternalReference): Call<ReadableStream<Uint8Array>>
     discard(c: CallContext, placement: ExternalReference): Call<{ disposed: boolean }>
   }
+  exporter?: { generateFile: typeof generateFile }          // Export's published root operation
   entitlement?: { check(c: CallContext, input: { scope: Scope; measure: UsageMeasure; quantity: number }): Call<Fact> }
   notices?: { request(c: CallContext, notice: { eventId: ID; type: LogisticsEventType; scope: Scope; subject: ExternalReference }): Call<{ accepted: boolean }> }
   tasks?: { request(c: CallContext, task: { scope: Scope; subject: ExternalReference; reason: string; dueAt?: Instant }): Call<{ task: ExternalReference }> }
-  cache?: { get(key: string): Promise<unknown>; set(key: string, value: unknown, ttlSeconds: number): Promise<void>; invalidate(tag: string): Promise<void> }
+  cache?: CacheHandle                                    // Caching's published type, for the `logistics.derived` namespace
   signals?: { record(measure: string, value: number, labels: Readonly<Record<string, string>>): void }
 }
 
 type AuditCustody = { status: 'accepted'|'pending'|'rejected'|'uncertain'|'unavailable'; sourceEventId: ID; evidenceId?: string; fingerprint?: string }
-interface CarrierOutcome { disposition: 'accepted'|'rejected'|'pending'|'cancelled'|'unknown'; remoteId?: string; quote?: Money; expiry?: Instant; receipt?: ExternalReference; observedAt: Instant }
-interface CarrierEvent { externalEventId: string; remoteId: string; occurredAt?: Instant; observedAt: Instant; kind: ObservationKind | 'tender-outcome' | 'charge'; detail: Readonly<Record<string, string>> }
+type CarrierFunction = 'quote'|'book'|'cancel'
+interface CarrierPayload {
+  serviceCode?: string; quoteRef?: string; remoteId?: string
+  legs: readonly { legId: ID; origin: StopLocation; destination: StopLocation; mode: Mode; window?: Window
+    units: readonly { unitCode: string; kind: HandlingUnit['kind']; weightGrams?: number; dimensionsMm?: Capacity['dimensionsMm'] }[] }[]
+}
+interface CarrierOutcome { disposition: 'accepted'|'rejected'|'pending'|'cancelled'|'unknown'; attempt?: ExternalReference; remoteId?: string; quote?: Money; expiry?: Instant; observedAt: Instant }
+interface CarrierEvent { evidence: ExternalReference; operation: string; schemaVersion: string; remoteId: string; remoteRevision: string; occurredAt?: Instant; observedAt: Instant; freshUntil: Instant
+  assurance: 'provider-asserted'|'verified'|'unknown'; kind: ObservationKind | 'tender-outcome' | 'charge'; detail: Readonly<Record<string, string>> }
 interface TravelMatrix {
   source: ExternalReference; mode: Mode; departure: Instant; coverage: 'complete'|'partial'; validUntil: Instant
   cells: readonly { from: ID; to: ID; seconds: number | null; metres: number | null; uncertaintySeconds?: number }[]
@@ -268,7 +278,7 @@ interface ProcedureBinding {
 }
 ```
 
-`PgPool` is the `pg` pool type and `UuidResult` is imported as a type from UUID Generator's published contract. `LogisticsAuditFact` and `LogisticsDiagnostic` are defined under *Accountable evidence* and *Diagnostics*.
+`PgPool` is the `pg` pool type; `UuidResult`, `CacheHandle` and `generateFile` are imported as types from their owners' published contracts. `LogisticsAuditFact` and `LogisticsDiagnostic` are defined under *Accountable evidence* and *Diagnostics*.
 
 ### UUID Generator dependency binding
 
@@ -542,12 +552,12 @@ interface Usage { measure: UsageMeasure; period: { start: Instant; end: Instant 
 | `listFreightEvidence` | `GET /freight` | `logistics.cost:read` | `ListQuery<{ shipmentId?, legId?, kind?: FreightKind, currency?, during? }>` → Q<Page<FreightEvidence>> |
 | `correctFact` | `POST /corrections` | `logistics:reconcile` | `{ fact: { type: ResourceType; id }, replacement, reason, evidence }` → `CommandResult` |
 | `reconcileShipment` | `POST /shipments/:id/reconcile` | `logistics:reconcile` | `{ id, discrepancy, evidence, resolution }` → `CommandResult` |
-| `generateDocument` | `POST /documents` | `logistics.document:manage` | `{ subject: { type, id, revision }, kind: DocumentKind, format: 'json'\|'csv'\|'html' }` → `CommandResult` |
+| `generateDocument` | `POST /documents` | `logistics.document:manage` | `{ subject: { type, id, revision }, kind: DocumentKind, format: 'json'\|'csv'\|'html'\|'pdf' }` → `CommandResult` |
 | `attachEvidence` | `POST /documents/attachments` | `logistics.document:manage` | `{ subject, storage: ExternalReference, sha256, classification }` → `CommandResult` |
 | `listDocuments` | `GET /documents` | `logistics.document:read` | `ListQuery<{ subject?, kind?: DocumentKind, status?, revision? }>` → Q<Page<TransportDocument>> |
 | `getDocument` | `GET /documents/:id` | `logistics.document:read` | `{ id, purpose }` → Q<DocumentContent> |
 | `importData` | `POST /imports` | `logistics.exchange:manage` | `{ format: 'logistics-import/1', encoding: 'json'\|'csv', content?, storage?, mode: 'dry-run'\|'commit', previewJobId? }` → `CommandResult` with `jobId` |
-| `exportData` | `POST /exports` | `logistics.exchange:export` | `{ dataset, filter?, fields: string[], format: 'json'\|'csv'\|'epcis-2.0' }` → `CommandResult` with `jobId` |
+| `exportData` | `POST /exports` | `logistics.exchange:export` | `{ dataset, filter?, fields: string[], format: 'json'\|'csv'\|'epcis-2.0'\|'xlsx'\|'ods' }` → `CommandResult` with `jobId` |
 | `getOperation` | `GET /operations/:id` | `logistics.operation:read` | `{ id }` (receipt or job) → Q<Job> |
 | `listOperations` | `GET /operations` | `logistics.operation:read` | `ListQuery<{ operation?, state?: JobState, during? }>` → Q<Page<Job>> |
 | `cancelOperation` | `POST /operations/:id/cancel` | `logistics.operation:control` | `{ id, reason }` → `CommandResult`; committed effects stay |
@@ -561,7 +571,7 @@ interface Usage { measure: UsageMeasure; period: { start: Instant; end: Instant 
 | `requestSettingsChange` | `POST /settings/changes` | `logistics.settings:manage` | `{ set: Record<string, unknown>, expectedSettingsRevision }` → `CommandResult` |
 | `getHealth` | `GET /health` | `logistics.operations:read_health` | `{}` → Q<Health> |
 | `ingestSourceEvidence` | `POST /source-evidence` | `logistics.integration:ingest` | `SourceEnvelope` → `CommandResult` |
-| `acceptProviderCallback` | `POST /provider-callbacks/:connection` | `logistics.integration:ingest` | `{ connection: ID, headers, body }` → `CommandResult` |
+| `acceptProviderCallback` | `POST /provider-callbacks/:connection` | `logistics.integration:ingest` | `{ connection: ID, event: CarrierEvent }` → `CommandResult` |
 | `getProjection` | `GET /projection` | `logistics.discovery:read` | `{ cursor?, snapshot? }` → Q<ProjectionBatch> |
 | `runMaintenance` | `POST /maintenance` | `logistics.operation:control` | `{ task: 'reconcile'\|'retention'\|'overdue'\|'relay'\|'recover', triggerId }` → `CommandResult` with `jobId` |
 
@@ -657,7 +667,7 @@ type LogisticsOperation = keyof LogisticsService
 
 **Exceptions.** One open issue per subject and type. Claims record what was submitted and the source outcome, with no settlement authority.
 
-**Documents and exchange.** Manifests, labels (human readable plus barcode), collection instructions and consignment-note data are revision marked; reprinting creates no allocation and superseded copies say so. A manifest is not a negotiable title document. Multimodal and customs documents are available only for a qualified mode and jurisdiction profile. Import format `logistics-import/1` carries `NewShipment` rows with a `sourceRef`, or observation rows; a dry run validates each row and finds duplicates, and commit is all-or-nothing within a shipment with a receipt per row. CSV columns use the field names, with dotted names for nested fields. Export is UTF-8 CSV, versioned JSON or EPCIS 2.0 with CBV 2.0 event data; identifiers, business step, event and record time are preserved, unsupported meaning rejects `logistics.export-incompatible`, cells are formula-safe, there is no public URL and access is rechecked at download.
+**Documents and exchange.** Manifests, labels (human readable plus barcode), collection instructions and consignment-note data are revision marked; reprinting creates no allocation and superseded copies say so. A manifest is not a negotiable title document. Multimodal and customs documents are available only for a qualified mode and jurisdiction profile. Import format `logistics-import/1` carries `NewShipment` rows with a `sourceRef`, or observation rows; a dry run validates each row and finds duplicates, and commit is all-or-nothing within a shipment with a receipt per row. CSV columns use the field names, with dotted names for nested fields. Export is UTF-8 CSV, versioned JSON or EPCIS 2.0 with CBV 2.0 event data; identifiers, business step, event and record time are preserved, unsupported meaning rejects `logistics.export-incompatible`, cells are formula-safe, there is no public URL and access is rechecked at download. `pdf` documents and `xlsx` and `ods` exports need `exporter`; a `degraded` result is delivered only with its recorded losses, and any other unsuccessful result fails the job.
 
 **Source evidence.** `ingestSourceEvidence` and `acceptProviderCallback` accept only authenticated, verified envelopes. They may invalidate readiness, place a protective hold, open an exception, add qualified observations or start reconciliation. They never complete another owner's work or bypass approval. Duplicates return the first result; conflicting duplicates are quarantined.
 
@@ -712,7 +722,7 @@ Retry advice never authorises execution.
 
 ### HTTP
 
-JSON under `/api/logistics/v1`, present only with `http: true`. The server derives the context from `resolveCaller`; browsers never send scope or actor. The body is the method input including `command`, with no unknown fields; an `Idempotency-Key` header, if sent, must equal `command.idempotencyKey`, and `If-Match`, if sent, must agree with `expectedRevision`. Responses are `QueryResult` or `CommandResult`, with `Cache-Control: no-store`; refusals are RFC 9457 problem details carrying `code`, `correlation` and retry guidance. Success is 200, or 201 for a committed creation; `accepted`, `pending-*` and `unknown-reconcile` are 202 with `Location: /api/logistics/v1/operations/{receiptId}`. Downloads stream through current authorisation. `POST /provider-callbacks/:connection` is verified through `carriers.verifyCallback` before anything is read from its body.
+JSON under `/api/logistics/v1`, present only with `http: true`. The server derives the context from `resolveCaller`; browsers never send scope or actor. The body is the method input including `command`, with no unknown fields; an `Idempotency-Key` header, if sent, must equal `command.idempotencyKey`, and `If-Match`, if sent, must agree with `expectedRevision`. Responses are `QueryResult` or `CommandResult`, with `Cache-Control: no-store`; refusals are RFC 9457 problem details carrying `code`, `correlation` and retry guidance. Success is 200, or 201 for a committed creation; `accepted`, `pending-*` and `unknown-reconcile` are 202 with `Location: /api/logistics/v1/operations/{receiptId}`. Downloads stream through current authorisation. Carriers never call Logistics: Integrations receives and verifies provider callbacks and delivers evidence to `acceptProviderCallback`, so `POST /provider-callbacks/:connection` accepts only that authenticated service identity.
 
 ### Events
 
@@ -938,29 +948,51 @@ Reconciled against the providers' and consumers' root `CONTRACT.md` files where 
 | Port | Published operations | Mapping and rules |
 |---|---|---|
 | `resolveCaller`, `decide` | IAM Integration `resolveCaller`, `decide` | `Caller` is the subset Logistics reads. IAM Integration's published contract is not yet reconciled to these target ports: until it is, the host binds Authentication, Identity and Authorisation to the same shapes and refuses when a field cannot be established |
-| Permission declarations | Authorisation permission registration | `owner: 'logistics'`; name, risk, effect and description as under *Permissions*; tenant scope, plus installation scope for `logistics.operations:read_health` and `logistics.operation:control`; `critical` permissions are not delegable |
+| Permission declarations | Authorisation `registerPermissions` | `owner: 'logistics'`; name, risk, effect and description as under *Permissions*; tenant scope, plus installation scope for `logistics.operations:read_health` and `logistics.operation:control`; `critical` permissions are not delegable |
 | `clock` | Clock `ClockPort.now`, `resolveLocal` | Clock publishes no assurance operation: the host supplies `assurance` from Infrastructure's time evidence, and absent evidence is `unknown` |
 | `uuid` | UUID Generator `generateUuid` | See *UUID Generator dependency binding* |
 | `cryptography` | Cryptographic `generateDigest`, `encrypt`, `decrypt` | Keys come from the key provider the host gives Cryptographic; a failed authentication is `integrity-failure`, never partial data |
 | Errors | Error Normalisation `normaliseError` | Catalogue `source: 'logistics'`, schema 1; used directly |
-| `configuration` | Configuration setting declarations, `resolveScopeEffective`, change requests | `effective` uses `atomicRequired: true`; `change` runs as the initiating person with `requestId` = `operationKey`; `accepted` and pending outcomes map to `pending` |
+| `configuration` | Configuration setting declarations, `resolveScopeEffective`, `getConfigurationChanges().request` | `effective` uses `atomicRequired: true`; `change` runs as the initiating person with `operationKey` as the request identity; anything not yet applied is `pending` |
 | `audit` | Audit `submit`, `reconcileReceipt` | `source: 'logistics'`, registered definitions, `version: 1`; `pending`, `uncertain` and `unavailable` are never custody |
 | `diagnostics` | Logging `submit` | One registered definition per `logistics.log.*` code |
 | `events` | Message Queue `handoff` | Producer `logistics`, tenant scope, outbox sequence as checkpoint; the adapter supplies commit verification over the outbox |
 | Schedules | Scheduler `registerSchedule` | One registration and handler per task, `contractVersion: 1`, payload `{}`; Logistics' own receipts decide replay safety |
-| `policy` | Policy `evaluatePolicy` | Logistics contributes definitions with outcomes `allow` and `refuse` over `PolicyFacts`; unresolved or unknown applicability is `unknown`; no applicable policy is `not-applicable` |
+| `policy` | Policy `registerDefinitions`, `evaluatePolicy` | Logistics contributes definitions with outcomes `allow` and `refuse` over `PolicyFacts`; unresolved or unknown applicability is `unknown`; `no_applicable_policy` is `not-applicable` |
 | `workflow` | Workflow `requestApproval`, `getOutcome` | Only a current approved outcome bound to the same digest and participants is `completed` |
 | `constraints` | Privacy `disclosure-constraint`, `retention-coordination`; Legal Compliance `qualified-constraint`, `hold-instruction` | Any current hold refuses disposal; `restricted` or unknown refuses |
-| `files` | Storage transfer, head, get and disposal; Content Security `requestAssessment`, `getEligibility` | Eligible only when integrity matches and Content Security says eligible; an unclaimed stage is disposed of |
+| `files` | Storage `signUpload`, `claim`, `head`, `get` and disposal; Content Security `requestAssessment`, `getEligibility` | Eligible only when integrity matches and Content Security says eligible; an unclaimed stage is disposed of |
 | `sites.place` | Location `getPlace` | Source revision retained; a redirect is followed only when qualified |
 | `resources.reservation` | Booking `getReservation` | Verification only; Logistics makes no booking |
-| `resources.eligibility` | Asset availability and suitability reads | Unknown suitability holds the assignment |
-| `entitlement` | Subscription `entitlement-decision` | Indeterminate refuses new admission only |
-| `notices` | Notifications notice intake | Accepted custody is not delivery |
-| `cache` | Caching `cache-read`, `cache-write`, `cache-invalidation` | Derived summaries only |
-| `signals` | Observability `signal-intake` | Low-cardinality measures |
+| `resources.eligibility` | Asset `checkAvailability` | Unknown suitability or availability holds the assignment |
+| `readiness.stock` | Inventory `getReservation`, `getMovement`, `getTransfer`, `getAction` | `CargoLine.stock` names one of these records. Satisfied only when a committed issue movement or dispatched transfer covers the line's quantity and unit; a reservation alone is `not-satisfied` |
+| `obligations.party` | Party `getParty` (published facet) | A verified, usable party is `satisfied`; `label` stays absent |
+| `obligations.read` | Order `getOrder` (published facet) | Revision and line quantities are checked; see *Outstanding reconciliation* |
+| `carriers` | Integrations `getOperationCapabilities`, `submitProviderOperation`, `getAttempt`, `reconcileAttempt`, `acknowledgeEvidence` | See *Carrier and routing operations* |
+| `exporter` | Export `generateFile` | A `document` input with profile `pdf-ua-2` for `pdf`; a `workbook` input for `xlsx` and `ods`; `featurePolicy: 'strict'` unless the format cannot carry a field |
+| Presentation theme | Theme Manager host contract | Screens use its semantic tokens; Logistics defines and validates none |
+| `entitlement` | Subscription `evaluateEntitlement` | Indeterminate refuses new admission only |
+| `notices` | Notifications `submitNotice` | Accepted custody is not delivery |
+| `cache` | Caching `CacheHandle` | Namespace `logistics.derived`; derived summaries only, at most `cache-ttl-seconds` |
+| `signals` | Observability source recorder `record` | Low-cardinality measures |
+| Help resources | Help resource contribution envelope | `package.json` `resources` entry for `help/`; protected topics are never public |
 
 Where a provider publishes an operation only within a facet written for another consumer, Logistics uses the same names and shapes and needs no change to it; the provider must admit Logistics as a registered caller when its full contract is published.
+
+### Carrier and routing operations
+
+Logistics registers as the domain consumer of these Integrations operations, version 1. A connector declares the ones it supports; `carriers.capabilities` reports them.
+
+| Operation | Payload | Result |
+|---|---|---|
+| `logistics.quote` | `CarrierPayload` | `quote`, `expiry`, `remoteId?` |
+| `logistics.book` | `CarrierPayload` | `remoteId`, disposition |
+| `logistics.cancel` | `CarrierPayload` with `remoteId` | disposition |
+| `logistics.matrix` | The `roadNetwork.matrix` input | `TravelMatrix` |
+
+`target` is the tender and its revision, and `operationKey` its `providerKey`. `remote-confirmed` is `accepted` (`cancelled` for `logistics.cancel`), `remote-rejected` and `not-submitted` are `rejected`, `queued`, `dispatching` and `submitted` are `pending`, and `outcome-unknown` is `unknown`. A booking needs a write operation that is idempotent or has read-back; otherwise it is refused. If a submission reply is lost, repeat the same `operationKey`, then `reconcileAttempt`.
+
+For callbacks and synchronisation, `/adapters` exports `carrierEvidence(runtime)`, which satisfies Integrations' `EvidenceDeliveryV1.Destination`: it maps each delivered evidence item to `CarrierEvent`, calls `acceptProviderCallback`, and returns `accepted`, `rejected` or `conflict`. It refuses unknown operation schemas and evidence past its freshness.
 
 ### Consumers
 
@@ -970,26 +1002,37 @@ Where a provider publishes an operation only within a facet written for another 
 
 **Billing, Invoice, Accounting.** Logistics calls none of them. Usage and freight evidence map to Billing `receiveEvidence` (the arrangement, item and policy references come from Billing's configuration), Invoice `receiveSourceEvidence` and Accounting `handleSourceFact` with `ownerRef` naming the Logistics record and revision.
 
-**Delivery options.** Checkout's design consumes `carrier-services`: `listServices` and `estimateFreight`, under its registered service identity holding `logistics.service:read` and `logistics.cost:read`, never the buyer's. It shows only what the buyer may see. An estimate is identified by `serviceId`, `rateRevision` and `expiry`; it is not a commitment, and Logistics gives none until a tender is accepted or despatch is released.
+**Checkout.** `/adapters` exports `checkoutFulfilment(runtime)`, which satisfies Checkout's `FulfilmentPort.options`. It reads under Logistics' registered service identity holding `logistics.service:read`, never the buyer's.
+
+| Checkout | Logistics |
+|---|---|
+| `context: 'delivery'` | Active services whose coverage includes the destination, from the default origin |
+| `context: 'collection'` or `'appointment'` | An empty list: those options come from the service owner |
+| `destination` | A Location place read through `sites.place`. An absent destination is `refused`; one Logistics cannot resolve is `unknown` |
+| `option` | `{ owner: 'logistics', type: 'service' }` with the service ID and revision; `label` is its name |
+| `feeQuote` | Absent. Logistics sets no customer price; the quote owner prices the `option` passed as `delivery` |
+| `restrictions` | The service's restriction codes, plus `load-unverified` when item weights and dimensions are unknown |
+| `validUntil` | Now plus `eta-max-age-seconds`, or earlier if the service validity ends |
+
+An option is not a booking or a despatch promise. **Shopping Basket** keeps the same `option` reference as its `fulfilment.option`.
+
+**Pricing and other quote owners** that need carrier cost use `listServices` and `estimateFreight` under a service identity holding `logistics.service:read` and `logistics.cost:read`. An estimate is identified by `serviceId`, `rateRevision` and `expiry` and is not a commitment.
 
 **Reporting, Search, Privacy.** `contributions.sources` implements `ReportSource` (the measures under `getSummary`, never mixing currencies), `SearchSourceProvider` (reference, permitted description, status, service and location label; no contact, proof or trail) and `SourceOwnerPort`.
 
-**Checkout, Pricing, Order, Manufacturing, Warehouse, Shopping Basket, Marketplace.** None publishes a transport-facing interface, so there is nothing to map. They use `estimateFreight`, the shipment methods and events, and their contracts must conform to this one. Manufacturing's `transport-tracking` need is met by `getTracking` and events.
+**Order, Manufacturing, Warehouse, Marketplace and Pricing** publish no transport-facing port, so there is nothing further to map. They use the shipment methods, estimates and events, and their contracts must conform to this one. Manufacturing's `transport-tracking` need is met by `getTracking` and events.
 
 ### Outstanding reconciliation
 
-These owners publish no contract, or no operation that fits, for a port Logistics consumes. The port shape above is the requirement on them; until each publishes a conforming operation, its mode holds or refuses.
+These owners publish no contract, or an incomplete operation, for a port Logistics consumes. The port shape above is the requirement on them; until each publishes a conforming operation, its mode holds or refuses.
 
 | Owner | Needed | Until then |
 |---|---|---|
-| Order, Party | Obligation and party reads | Source-driven shipments cannot release; manual intent works |
+| Order | Unit codes on obligation lines, and a read admitting Logistics | Source-driven shipments cannot release; manual intent works |
 | Warehouse | Physical readiness and handover reads | Warehouse-controlled legs stay held |
-| Inventory | A published read of the stock decision for given lines | Stock-controlled legs stay held unless the host supplies verified evidence from `getAction` or `getTransfer` |
 | Facility | Passage eligibility | Referenced gates stay held |
 | Employment, Workforce Scheduling, Verification | Engagement, shift and qualified findings | Managed drivers cannot be assigned |
-| Integrations | Carrier and routing operations and callback verification | Carrier mode and provider matrices are unavailable; supplied matrices work |
 | Task | Task assignment | Exception queues carry the work |
-| Export, Theme Manager | Document generation; effective theme | Native formats; presentation is not accepted |
 | IAM Integration | The reconciled caller and decision ports | As the Providers table |
 
 ## Lifecycle, shutdown and recovery

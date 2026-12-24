@@ -229,7 +229,7 @@
     },
     {
       "capability": "Location",
-      "contractVersion": "1",
+      "contractVersion": "1.0.0",
       "optional": true,
       "interfaces": [
         "place-registry"
@@ -248,7 +248,7 @@
     },
     {
       "capability": "Asset",
-      "contractVersion": "1",
+      "contractVersion": "1.0.0",
       "optional": true,
       "interfaces": [
         "asset-registry"
@@ -257,7 +257,7 @@
     },
     {
       "capability": "Booking",
-      "contractVersion": "1",
+      "contractVersion": "1.0.0",
       "optional": true,
       "interfaces": [
         "reservation-confirmation"
@@ -295,16 +295,15 @@
       "contractStatus": "unpublished"
     },
     {
-      "capability": "Integrations",
-      "contractVersion": null,
+      "capability": "IntegrationsService",
+      "contractVersion": "1",
       "optional": true,
       "interfaces": [
         "provider-operation",
         "callback-intake",
         "synchronisation"
       ],
-      "purpose": "Carrier and routing provider operations",
-      "contractStatus": "unpublished"
+      "purpose": "Carrier and routing provider operations"
     },
     {
       "capability": "StorageService",
@@ -379,13 +378,12 @@
     },
     {
       "capability": "Export",
-      "contractVersion": null,
+      "contractVersion": "1",
       "optional": true,
       "interfaces": [
         "generate-file"
       ],
-      "purpose": "Expanded document formats",
-      "contractStatus": "unpublished"
+      "purpose": "Expanded document formats"
     },
     {
       "capability": "Localisation",
@@ -406,14 +404,13 @@
       "purpose": "Contextual help"
     },
     {
-      "capability": "ThemeManager",
-      "contractVersion": null,
+      "capability": "SemanticPresentationTheme",
+      "contractVersion": "1",
       "optional": true,
       "interfaces": [
         "effective-theme"
       ],
-      "purpose": "Selected screens",
-      "contractStatus": "unpublished"
+      "purpose": "Selected screens"
     },
     {
       "capability": "UI",
@@ -544,6 +541,11 @@
       "port": "files",
       "optional": true,
       "purpose": "Attachment custody and eligibility"
+    },
+    {
+      "port": "exporter",
+      "optional": true,
+      "purpose": "Expanded document formats"
     },
     {
       "port": "entitlement",
