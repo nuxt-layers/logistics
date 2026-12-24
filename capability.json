@@ -1,0 +1,582 @@
+{
+  "schemaVersion": "1",
+  "name": "@nuxt-layers/logistics",
+  "version": "1.0.0-target",
+  "classification": "domain",
+  "status": "target-contract",
+  "provides": [
+    {
+      "capability": "Logistics",
+      "contractVersion": "1",
+      "interfaces": [
+        "shipment-planning",
+        "despatch",
+        "route-planning",
+        "transport-tracking",
+        "delivery-evidence",
+        "transport-reconciliation",
+        "carrier-services",
+        "freight-evidence",
+        "logistics-operations",
+        "logistics-http",
+        "logistics-events",
+        "logistics-report-source",
+        "logistics-discovery",
+        "logistics-exchange",
+        "logistics-disposition",
+        "logistics-settings",
+        "logistics-errors",
+        "logistics-presentation",
+        "help-resources",
+        "internationalisation-resources"
+      ]
+    }
+  ],
+  "requires": [
+    {
+      "capability": "Identity",
+      "contractVersion": "1",
+      "optional": false,
+      "interfaces": [
+        "standing-query"
+      ],
+      "purpose": "Current principal standing"
+    },
+    {
+      "capability": "Authentication",
+      "contractVersion": "1",
+      "optional": false,
+      "interfaces": [
+        "authentication-assertion"
+      ],
+      "purpose": "Authentication assurance"
+    },
+    {
+      "capability": "Authorisation",
+      "contractVersion": "5",
+      "optional": false,
+      "interfaces": [
+        "access-decision"
+      ],
+      "purpose": "Access decisions"
+    },
+    {
+      "capability": "Clock",
+      "contractVersion": "1",
+      "optional": false,
+      "interfaces": [
+        "current-time",
+        "temporal-arithmetic",
+        "temporal-validation",
+        "time-zone-interpretation"
+      ],
+      "purpose": "Time, expiry and civil windows"
+    },
+    {
+      "capability": "UUIDGenerator",
+      "contractVersion": "1",
+      "optional": false,
+      "interfaces": [
+        "generate-uuid"
+      ],
+      "purpose": "Owned record identity"
+    },
+    {
+      "capability": "Cryptographic",
+      "contractVersion": "1",
+      "optional": false,
+      "interfaces": [
+        "content-digests",
+        "authenticated-encryption"
+      ],
+      "purpose": "Intent digests and protection of restricted data"
+    },
+    {
+      "capability": "ErrorNormalisation",
+      "contractVersion": "1",
+      "optional": false,
+      "interfaces": [
+        "normalise-error"
+      ],
+      "purpose": "Safe public error projection"
+    },
+    {
+      "capability": "Configuration",
+      "contractVersion": "2",
+      "optional": false,
+      "interfaces": [
+        "effective-settings",
+        "setting-declaration",
+        "setting-change"
+      ],
+      "purpose": "Settings"
+    },
+    {
+      "capability": "Audit",
+      "contractVersion": "1",
+      "optional": false,
+      "interfaces": [
+        "evidence-intake"
+      ],
+      "purpose": "Accountable evidence custody"
+    },
+    {
+      "capability": "Logging",
+      "contractVersion": "1",
+      "optional": false,
+      "interfaces": [
+        "diagnostic-intake"
+      ],
+      "purpose": "Sanitised diagnostics"
+    },
+    {
+      "capability": "MessageQueue",
+      "contractVersion": "1",
+      "optional": false,
+      "interfaces": [
+        "message-handoff"
+      ],
+      "purpose": "Durable event custody"
+    },
+    {
+      "capability": "Scheduler",
+      "contractVersion": "1",
+      "optional": false,
+      "interfaces": [
+        "schedule-registration",
+        "occurrence-dispatch"
+      ],
+      "purpose": "Unattended maintenance"
+    },
+    {
+      "capability": "Policy",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "policy-evaluation"
+      ],
+      "purpose": "Governed actions"
+    },
+    {
+      "capability": "Workflow",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "approval-outcome"
+      ],
+      "purpose": "Required where policy establishes a procedure"
+    },
+    {
+      "capability": "Privacy",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "disclosure-constraint",
+        "retention-coordination"
+      ],
+      "purpose": "Required where a personal-data duty applies"
+    },
+    {
+      "capability": "LegalCompliance",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "qualified-constraint",
+        "hold-instruction"
+      ],
+      "purpose": "Required where a legal duty applies"
+    },
+    {
+      "capability": "Order",
+      "contractVersion": null,
+      "optional": true,
+      "interfaces": [
+        "commercial-obligation"
+      ],
+      "purpose": "Source-driven shipment obligations",
+      "contractStatus": "unpublished"
+    },
+    {
+      "capability": "Party",
+      "contractVersion": null,
+      "optional": true,
+      "interfaces": [
+        "party-reference"
+      ],
+      "purpose": "Counterparty references",
+      "contractStatus": "unpublished"
+    },
+    {
+      "capability": "Warehouse",
+      "contractVersion": null,
+      "optional": true,
+      "interfaces": [
+        "picking-packing",
+        "physical-handover"
+      ],
+      "purpose": "Physical readiness and handover in warehouse modes",
+      "contractStatus": "unpublished"
+    },
+    {
+      "capability": "Inventory",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "stock-movement",
+        "stock-position"
+      ],
+      "purpose": "Stock decisions in stock modes"
+    },
+    {
+      "capability": "Location",
+      "contractVersion": "1.0.0",
+      "optional": true,
+      "interfaces": [
+        "place-registry"
+      ],
+      "purpose": "Referenced places"
+    },
+    {
+      "capability": "Facility",
+      "contractVersion": null,
+      "optional": true,
+      "interfaces": [
+        "passage-eligibility"
+      ],
+      "purpose": "Referenced gate and passage eligibility",
+      "contractStatus": "unpublished"
+    },
+    {
+      "capability": "Asset",
+      "contractVersion": "1.0.0",
+      "optional": true,
+      "interfaces": [
+        "asset-registry"
+      ],
+      "purpose": "Managed vehicle suitability"
+    },
+    {
+      "capability": "Booking",
+      "contractVersion": "1.0.0",
+      "optional": true,
+      "interfaces": [
+        "reservation-confirmation"
+      ],
+      "purpose": "Reservation verification"
+    },
+    {
+      "capability": "Employment",
+      "contractVersion": null,
+      "optional": true,
+      "interfaces": [
+        "engagement-lifecycle"
+      ],
+      "purpose": "Managed driver engagement",
+      "contractStatus": "unpublished"
+    },
+    {
+      "capability": "WorkforceScheduling",
+      "contractVersion": null,
+      "optional": true,
+      "interfaces": [
+        "shift-assignment"
+      ],
+      "purpose": "Managed driver shifts",
+      "contractStatus": "unpublished"
+    },
+    {
+      "capability": "Verification",
+      "contractVersion": null,
+      "optional": true,
+      "interfaces": [
+        "qualified-finding"
+      ],
+      "purpose": "Qualified driver findings",
+      "contractStatus": "unpublished"
+    },
+    {
+      "capability": "IntegrationsService",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "provider-operation",
+        "callback-intake",
+        "synchronisation"
+      ],
+      "purpose": "Carrier and routing provider operations"
+    },
+    {
+      "capability": "StorageService",
+      "contractVersion": "2",
+      "optional": true,
+      "interfaces": [
+        "file-placement",
+        "file-delivery",
+        "file-deletion",
+        "staged-transfer",
+        "byte-integrity"
+      ],
+      "purpose": "Retained attachments and documents"
+    },
+    {
+      "capability": "ContentSecurity",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "eligibility",
+        "assessment-request"
+      ],
+      "purpose": "Attachment eligibility"
+    },
+    {
+      "capability": "Notifications",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "notice-intake"
+      ],
+      "purpose": "Delivery of notice intent"
+    },
+    {
+      "capability": "Task",
+      "contractVersion": null,
+      "optional": true,
+      "interfaces": [
+        "task-assignment"
+      ],
+      "purpose": "External task coordination",
+      "contractStatus": "unpublished"
+    },
+    {
+      "capability": "Search",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "search-query"
+      ],
+      "purpose": "Cross-domain search"
+    },
+    {
+      "capability": "Caching",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "cache-read",
+        "cache-write",
+        "cache-invalidation"
+      ],
+      "purpose": "Derived summaries"
+    },
+    {
+      "capability": "Observability",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "signal-intake"
+      ],
+      "purpose": "Operational signals"
+    },
+    {
+      "capability": "Export",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "generate-file"
+      ],
+      "purpose": "Expanded document formats"
+    },
+    {
+      "capability": "Localisation",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "translation-handoff"
+      ],
+      "purpose": "Translated authored content"
+    },
+    {
+      "capability": "Help",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "contextual-help"
+      ],
+      "purpose": "Contextual help"
+    },
+    {
+      "capability": "SemanticPresentationTheme",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "effective-theme"
+      ],
+      "purpose": "Selected screens"
+    },
+    {
+      "capability": "UI",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "component-library"
+      ],
+      "purpose": "Selected screens"
+    },
+    {
+      "capability": "Subscription",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "entitlement-decision"
+      ],
+      "purpose": "Commercial admission limits"
+    }
+  ],
+  "publicExports": [
+    ".",
+    "./contracts",
+    "./adapters",
+    "./migrations",
+    "./testing",
+    "./nuxt",
+    "./presentation",
+    "./capability"
+  ],
+  "ports": [
+    {
+      "port": "database",
+      "optional": false,
+      "purpose": "Scoped application PostgreSQL"
+    },
+    {
+      "port": "resolveCaller",
+      "optional": true,
+      "purpose": "Server caller for HTTP and screens"
+    },
+    {
+      "port": "decide",
+      "optional": false,
+      "purpose": "Current access decision"
+    },
+    {
+      "port": "clock",
+      "optional": false,
+      "purpose": "Qualified time"
+    },
+    {
+      "port": "uuid",
+      "optional": false,
+      "purpose": "Identifiers"
+    },
+    {
+      "port": "cryptography",
+      "optional": false,
+      "purpose": "Digests and protection"
+    },
+    {
+      "port": "configuration",
+      "optional": false,
+      "purpose": "Effective settings"
+    },
+    {
+      "port": "audit",
+      "optional": false,
+      "purpose": "Accountable evidence"
+    },
+    {
+      "port": "diagnostics",
+      "optional": false,
+      "purpose": "Diagnostics"
+    },
+    {
+      "port": "events",
+      "optional": false,
+      "purpose": "Event custody"
+    },
+    {
+      "port": "policy",
+      "optional": true,
+      "purpose": "Policy decisions; required for governed actions"
+    },
+    {
+      "port": "workflow",
+      "optional": true,
+      "purpose": "Procedure outcomes"
+    },
+    {
+      "port": "constraints",
+      "optional": true,
+      "purpose": "Privacy and legal constraints"
+    },
+    {
+      "port": "obligations",
+      "optional": true,
+      "purpose": "Order and Party facts"
+    },
+    {
+      "port": "readiness",
+      "optional": true,
+      "purpose": "Warehouse and stock readiness"
+    },
+    {
+      "port": "sites",
+      "optional": true,
+      "purpose": "Places and passage"
+    },
+    {
+      "port": "resources",
+      "optional": true,
+      "purpose": "Fleet and driver eligibility"
+    },
+    {
+      "port": "carriers",
+      "optional": true,
+      "purpose": "Carrier operations"
+    },
+    {
+      "port": "roadNetwork",
+      "optional": true,
+      "purpose": "Travel matrices"
+    },
+    {
+      "port": "files",
+      "optional": true,
+      "purpose": "Attachment custody and eligibility"
+    },
+    {
+      "port": "exporter",
+      "optional": true,
+      "purpose": "Expanded document formats"
+    },
+    {
+      "port": "entitlement",
+      "optional": true,
+      "purpose": "Commercial limits"
+    },
+    {
+      "port": "notices",
+      "optional": true,
+      "purpose": "Notice intent"
+    },
+    {
+      "port": "tasks",
+      "optional": true,
+      "purpose": "External tasks"
+    },
+    {
+      "port": "cache",
+      "optional": true,
+      "purpose": "Derived summaries"
+    },
+    {
+      "port": "signals",
+      "optional": true,
+      "purpose": "Operational signals"
+    }
+  ],
+  "providesPorts": [],
+  "integration": {
+    "compose": "composeLogistics",
+    "nuxtLayer": "@nuxt-layers/logistics/nuxt",
+    "migrations": "migrateLogistics"
+  }
+}
