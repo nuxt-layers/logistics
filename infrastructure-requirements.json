@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "artefact": "logistics",
+  "requirements": [
+    {
+      "id": "logistics-database",
+      "kind": "database",
+      "port": "database",
+      "contract": "CONTRACT.md",
+      "compatibility": "PostgreSQL 18 with transactions, constraints, row-level security, a logistics schema, distinct migration and runtime roles, encrypted backup and tested restore",
+      "optional": false,
+      "failureBehavior": "Refuse composition or affected operations; no in-memory or file fallback"
+    },
+    {
+      "id": "logistics-time-assurance",
+      "kind": "time",
+      "port": "clock",
+      "contract": "CONTRACT.md",
+      "compatibility": "UTC source with qualified synchronisation evidence, supplied through the clock port",
+      "optional": false,
+      "failureBehavior": "Hold time-sensitive changes; never invent time or assurance"
+    },
+    {
+      "id": "logistics-key-custody",
+      "kind": "key-custody",
+      "port": "cryptography",
+      "contract": "CONTRACT.md",
+      "compatibility": "Host-controlled key provider usable by the Cryptographic contract, with rotation and recovery of keys needed for retained data",
+      "optional": false,
+      "failureBehavior": "Refuse protected evidence and cursor operations; never store restricted evidence unprotected"
+    }
+  ]
+}
