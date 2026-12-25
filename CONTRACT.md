@@ -81,7 +81,7 @@ Declared to Configuration with owner `logistics`, definition version 1, visibili
 |---|---|---|---|
 | `enabled-modes` | set of `manual`, `own-fleet`, `carrier`, `multimodal`; `['manual']` | `manual` cannot be removed; platform, tenant | Modes offered; a mode needs ready providers before it is enabled |
 | `service-default` | service reference, none | tenant, group | Planning default only, never an implicit release |
-| `default-origin` | place reference, none | tenant, group | Planning default only |
+| `default-origin` | place reference, none | tenant, group | Planning default; Checkout delivery options need it |
 | `route-objective` | `time`\|`distance`\|`cost`\|`utilisation`, `time` | tenant, group | Next candidate; needs qualified data |
 | `max-stops` | integer, 250 | ≤ 1000; platform, tenant may lower | Optimisation admission |
 | `max-vehicles` | integer, 25 | ≤ 100; platform, tenant may lower | Optimisation admission |
@@ -966,7 +966,7 @@ Reconciled against the providers' and consumers' root `CONTRACT.md` files where 
 | `resources.reservation` | Booking `getReservation` | Verification only; Logistics makes no booking |
 | `resources.eligibility` | Asset `checkAvailability` | Unknown suitability or availability holds the assignment |
 | `readiness.stock` | Inventory `getReservation`, `getMovement`, `getTransfer`, `getAction` | `CargoLine.stock` names one of these records. Satisfied only when a committed issue movement or dispatched transfer covers the line's quantity and unit; a reservation alone is `not-satisfied` |
-| `obligations.party` | Party `getParty` (published facet) | A verified, usable party is `satisfied`; `label` stays absent |
+| `obligations.party` | Party `getParty`, published for Subscription only | `unknown` until Party admits Logistics; then a verified, usable party is `satisfied`. `label` stays absent |
 | `obligations.read` | Order `getOrder` (published facet) | Revision and line quantities are checked; see *Outstanding reconciliation* |
 | `carriers` | Integrations `getOperationCapabilities`, `submitProviderOperation`, `getAttempt`, `reconcileAttempt`, `acknowledgeEvidence` | See *Carrier and routing operations* |
 | `exporter` | Export `generateFile` | A `document` input with profile `pdf-ua-2` for `pdf`; a `workbook` input for `xlsx` and `ods`; `featurePolicy: 'strict'` unless the format cannot carry a field |
@@ -1007,6 +1007,7 @@ For callbacks and synchronisation, `/adapters` exports `carrierEvidence(runtime)
 | Checkout | Logistics |
 |---|---|
 | `context: 'delivery'` | Active services whose coverage includes the destination, from the default origin |
+| `default-origin` | Unset: `delivery` returns `unavailable` with `logistics.configuration-invalid`, never an empty list. Set but unresolved through `sites.place`: `unknown` |
 | `context: 'collection'` or `'appointment'` | An empty list: those options come from the service owner |
 | `destination` | A Location place read through `sites.place`. An absent destination is `refused`; one Logistics cannot resolve is `unknown` |
 | `option` | `{ owner: 'logistics', type: 'service' }` with the service ID and revision; `label` is its name |
@@ -1029,6 +1030,7 @@ These owners publish no contract, or an incomplete operation, for a port Logisti
 | Owner | Needed | Until then |
 |---|---|---|
 | Order | Unit codes on obligation lines, and a read admitting Logistics | Source-driven shipments cannot release; manual intent works |
+| Party | A `getParty` read admitting Logistics | Party facts are `unknown`; source-driven shipments that depend on them are held |
 | Warehouse | Physical readiness and handover reads | Warehouse-controlled legs stay held |
 | Facility | Passage eligibility | Referenced gates stay held |
 | Employment, Workforce Scheduling, Verification | Engagement, shift and qualified findings | Managed drivers cannot be assigned |
