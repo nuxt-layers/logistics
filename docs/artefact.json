@@ -1,0 +1,840 @@
+{
+  "schemaVersion": 1,
+  "profile": "conceptual",
+  "id": "logistics",
+  "name": "Logistics",
+  "description": "Owns shipment planning, despatch, transport legs, fleet route optimisation, carrier assignments, custody, tracking, delivery and return evidence, exceptions, freight evidence and transport reconciliation.",
+  "kind": "capability",
+  "subtype": "service",
+  "classification": "domain",
+  "ownership": "domain",
+  "designRecord": "docs/capabilities/logistics/capability-record.md",
+  "provides": [
+    {
+      "id": "shipment-planning",
+      "type": "service",
+      "description": "Transport intent, shipments, handling units, legs and returns."
+    },
+    {
+      "id": "despatch",
+      "type": "service",
+      "description": "Readiness, hold, approval, release, manifests and handover instructions."
+    },
+    {
+      "id": "route-planning",
+      "type": "service",
+      "description": "Fleet assignments, constrained TSP/VRP, manual sequencing, approved route revisions and replanning."
+    },
+    {
+      "id": "transport-tracking",
+      "type": "query",
+      "description": "Scoped progress, timelines, tracking, estimated arrival and qualified recipient status."
+    },
+    {
+      "id": "delivery-evidence",
+      "type": "service",
+      "description": "Custody observations, delivery and return proof, scoped attachment staging, evidence queries, verification and corrections."
+    },
+    {
+      "id": "transport-reconciliation",
+      "type": "service",
+      "description": "Exceptions, claims, disputed evidence, carrier reconciliation and source corrections."
+    },
+    {
+      "id": "carrier-services",
+      "type": "service",
+      "description": "Operational services, rates, quotes, tenders and cancellation evidence."
+    },
+    {
+      "id": "freight-evidence",
+      "type": "service",
+      "description": "Qualified cost calculations, transport charges, allocation and correction evidence."
+    },
+    {
+      "id": "logistics-operations",
+      "type": "service",
+      "description": "Durable receipts, jobs, maintenance, mode readiness and controlled recovery."
+    },
+    {
+      "id": "logistics-http",
+      "type": "http-api",
+      "description": "Transport mapping of the authorised typed operations."
+    },
+    {
+      "id": "logistics-events",
+      "type": "event",
+      "description": "Committed source facts and durable relay."
+    },
+    {
+      "id": "logistics-report-source",
+      "type": "data",
+      "description": "Authorised reporting, usage and native summary source."
+    },
+    {
+      "id": "logistics-discovery",
+      "type": "data",
+      "description": "Scoped versioned search projection, correction and withdrawal."
+    },
+    {
+      "id": "logistics-exchange",
+      "type": "service",
+      "description": "Qualified document listing/delivery, attachment, import, export and provider evidence interfaces."
+    },
+    {
+      "id": "logistics-disposition",
+      "type": "service",
+      "description": "Retention, rights, restriction, holds and archival outcomes."
+    },
+    {
+      "id": "logistics-settings",
+      "type": "configuration",
+      "description": "Setting declarations, effective scope and change requests."
+    },
+    {
+      "id": "logistics-errors",
+      "type": "errors",
+      "description": "Stable source error definitions and safe outcomes."
+    },
+    {
+      "id": "logistics-presentation",
+      "type": "presentation",
+      "description": "Reusable operational, despatch, interactive fleet-planning, mobile driver and optional recipient workspaces with adaptive accessible presentation."
+    },
+    {
+      "id": "help-resources",
+      "type": "data",
+      "description": "Versioned native contextual help contributions."
+    },
+    {
+      "id": "internationalisation-resources",
+      "type": "data",
+      "description": "Versioned source-owned interface message resources."
+    }
+  ],
+  "requires": [
+    {
+      "id": "identity",
+      "interface": "standing-query",
+      "optional": false,
+      "scope": "Core trusted principal and scope",
+      "rationale": "Core trusted principal and scope"
+    },
+    {
+      "id": "authentication",
+      "interface": "authentication-assertion",
+      "optional": false,
+      "scope": "Core caller and assurance",
+      "rationale": "Core caller and assurance"
+    },
+    {
+      "id": "authorisation",
+      "interface": "access-decision",
+      "optional": false,
+      "scope": "Core resource authority",
+      "rationale": "Core resource authority"
+    },
+    {
+      "id": "clock",
+      "interface": "current-time",
+      "optional": false,
+      "scope": "Core qualified time",
+      "rationale": "Core qualified time"
+    },
+    {
+      "id": "clock",
+      "interface": "temporal-arithmetic",
+      "optional": false,
+      "scope": "Deadlines and duration calculations",
+      "rationale": "Deadlines and duration calculations"
+    },
+    {
+      "id": "clock",
+      "interface": "temporal-validation",
+      "optional": false,
+      "scope": "Instant and interval validation",
+      "rationale": "Instant and interval validation"
+    },
+    {
+      "id": "clock",
+      "interface": "time-zone-interpretation",
+      "optional": false,
+      "scope": "Civil service windows",
+      "rationale": "Civil service windows"
+    },
+    {
+      "id": "random-signature",
+      "interface": "generate-uuid",
+      "optional": false,
+      "scope": "Owned identifiers",
+      "rationale": "Owned identifiers"
+    },
+    {
+      "id": "cryptographic",
+      "interface": "content-digests",
+      "optional": false,
+      "scope": "Canonical intent and evidence integrity",
+      "rationale": "Canonical intent and evidence integrity"
+    },
+    {
+      "id": "cryptographic",
+      "interface": "authenticated-encryption",
+      "optional": false,
+      "scope": "Protected restricted data and cursors",
+      "rationale": "Protected restricted data and cursors"
+    },
+    {
+      "id": "error-normalisation",
+      "interface": "normalise-error",
+      "optional": false,
+      "scope": "Core safe error projection",
+      "rationale": "Core safe error projection"
+    },
+    {
+      "id": "configuration",
+      "interface": "effective-settings",
+      "optional": false,
+      "scope": "Governed effective settings",
+      "rationale": "Governed effective settings"
+    },
+    {
+      "id": "configuration",
+      "interface": "setting-declaration",
+      "optional": false,
+      "scope": "Owned setting declarations",
+      "rationale": "Owned setting declarations"
+    },
+    {
+      "id": "configuration",
+      "interface": "setting-change",
+      "optional": false,
+      "scope": "Authorised setting proposals",
+      "rationale": "Authorised setting proposals"
+    },
+    {
+      "id": "audit",
+      "interface": "evidence-intake",
+      "optional": false,
+      "scope": "Independent accountable evidence",
+      "rationale": "Independent accountable evidence"
+    },
+    {
+      "id": "logging",
+      "interface": "diagnostic-intake",
+      "optional": false,
+      "scope": "Operational diagnostic binding",
+      "rationale": "Operational diagnostic binding"
+    },
+    {
+      "id": "message-queue",
+      "interface": "message-handoff",
+      "optional": false,
+      "scope": "Committed fact relay",
+      "rationale": "Committed fact relay"
+    },
+    {
+      "id": "scheduler",
+      "interface": "schedule-registration",
+      "optional": false,
+      "scope": "Unattended maintenance triggers",
+      "rationale": "Unattended maintenance triggers"
+    },
+    {
+      "id": "scheduler",
+      "interface": "occurrence-dispatch",
+      "optional": false,
+      "scope": "Unattended maintenance execution",
+      "rationale": "Unattended maintenance execution"
+    },
+    {
+      "id": "policy",
+      "interface": "policy-evaluation",
+      "optional": true,
+      "scope": "Governed decisions",
+      "rationale": "Governed decisions",
+      "absenceMode": "Hold each governed action that lacks a current Policy decision or independently verifiable Policy-issued evidence; unknown applicability also holds."
+    },
+    {
+      "id": "workflow",
+      "interface": "approval-outcome",
+      "optional": true,
+      "scope": "Applicable mandated procedure",
+      "rationale": "Applicable mandated procedure",
+      "absenceMode": "Confirmed absence permits direct action; otherwise hold until qualified completion."
+    },
+    {
+      "id": "privacy",
+      "interface": "disclosure-constraint",
+      "optional": true,
+      "scope": "Applicable privacy-controlled disclosure",
+      "rationale": "Applicable privacy-controlled disclosure",
+      "absenceMode": "No unsafe disclosure; qualified applicable restrictions required."
+    },
+    {
+      "id": "privacy",
+      "interface": "retention-coordination",
+      "optional": true,
+      "scope": "Applicable rights and disposition",
+      "rationale": "Applicable rights and disposition",
+      "absenceMode": "Hold affected disposition until qualified instruction."
+    },
+    {
+      "id": "legal-compliance",
+      "interface": "qualified-constraint",
+      "optional": true,
+      "scope": "Applicable regulated carriage and legal constraints",
+      "rationale": "Applicable regulated carriage and legal constraints",
+      "absenceMode": "Block affected release when mandatory requirements unknown."
+    },
+    {
+      "id": "legal-compliance",
+      "interface": "hold-instruction",
+      "optional": true,
+      "scope": "Applicable preservation holds",
+      "rationale": "Applicable preservation holds",
+      "absenceMode": "No unsafe disposal; retain affected evidence pending qualification."
+    },
+    {
+      "id": "order",
+      "interface": "commercial-obligation",
+      "optional": true,
+      "scope": "Order-originated carriage",
+      "rationale": "Order-originated carriage",
+      "absenceMode": "Independent manual transport without source obligation; otherwise hold stale or unknown obligation."
+    },
+    {
+      "id": "party",
+      "interface": "party-reference",
+      "optional": true,
+      "scope": "Counterparty-managed references",
+      "rationale": "Counterparty-managed references",
+      "absenceMode": "Manual scoped transport-specific contact evidence only where no Party authority applies."
+    },
+    {
+      "id": "warehouse",
+      "interface": "picking-packing",
+      "optional": true,
+      "scope": "Warehouse-managed goods",
+      "rationale": "Warehouse-managed goods",
+      "absenceMode": "Manual goods declaration only outside Warehouse ownership; required readiness absence holds release."
+    },
+    {
+      "id": "warehouse",
+      "interface": "physical-handover",
+      "optional": true,
+      "scope": "Warehouse-managed custody",
+      "rationale": "Warehouse-managed custody",
+      "absenceMode": "Do not infer warehouse handover or receipt."
+    },
+    {
+      "id": "inventory",
+      "interface": "stock-movement",
+      "optional": true,
+      "scope": "Stock-bearing source operations",
+      "rationale": "Stock-bearing source operations",
+      "absenceMode": "No stock mutation; required issue/receipt evidence absence holds affected action."
+    },
+    {
+      "id": "inventory",
+      "interface": "stock-position",
+      "optional": true,
+      "scope": "Stock-managed allocation",
+      "rationale": "Stock-managed allocation",
+      "absenceMode": "Do not infer stock availability."
+    },
+    {
+      "id": "location",
+      "interface": "place-registry",
+      "optional": true,
+      "scope": "Location-managed sites",
+      "rationale": "Location-managed sites",
+      "absenceMode": "Manual usable address outside managed source; no false place qualification."
+    },
+    {
+      "id": "facility",
+      "interface": "passage-eligibility",
+      "optional": true,
+      "scope": "Facility-managed access",
+      "rationale": "Facility-managed access",
+      "absenceMode": "Hold affected access when required restriction unknown."
+    },
+    {
+      "id": "asset",
+      "interface": "asset-registry",
+      "optional": true,
+      "scope": "Managed vehicle mode",
+      "rationale": "Managed vehicle mode",
+      "absenceMode": "Qualified manual suitability only outside Asset ownership; otherwise hold."
+    },
+    {
+      "id": "booking",
+      "interface": "reservation-confirmation",
+      "optional": true,
+      "scope": "Booking-managed allocation",
+      "rationale": "Booking-managed allocation",
+      "absenceMode": "No implicit booking; hold affected assignment."
+    },
+    {
+      "id": "employment",
+      "interface": "engagement-lifecycle",
+      "optional": true,
+      "scope": "Employment-managed driver eligibility",
+      "rationale": "Employment-managed driver eligibility",
+      "absenceMode": "No invented eligibility; qualified external facts where legitimate."
+    },
+    {
+      "id": "workforce-scheduling",
+      "interface": "shift-assignment",
+      "optional": true,
+      "scope": "Managed driver roster",
+      "rationale": "Managed driver roster",
+      "absenceMode": "No inferred availability; hold affected assignment."
+    },
+    {
+      "id": "verification",
+      "interface": "qualified-finding",
+      "optional": true,
+      "scope": "Selected qualified external proof or eligibility",
+      "rationale": "Selected qualified external proof or eligibility",
+      "absenceMode": "Proof/eligibility pending when required."
+    },
+    {
+      "id": "integrations",
+      "interface": "provider-operation",
+      "optional": true,
+      "scope": "Carrier, 3PL or routing provider mode",
+      "rationale": "Carrier, 3PL or routing provider mode",
+      "absenceMode": "Manual unaffected mode; reconcile uncertain remote effects."
+    },
+    {
+      "id": "integrations",
+      "interface": "callback-intake",
+      "optional": true,
+      "scope": "Selected authenticated callbacks",
+      "rationale": "Selected authenticated callbacks",
+      "absenceMode": "No unauthenticated provider observations."
+    },
+    {
+      "id": "integrations",
+      "interface": "synchronisation",
+      "optional": true,
+      "scope": "Selected provider reconciliation",
+      "rationale": "Selected provider reconciliation",
+      "absenceMode": "Unknown remote state remains visible; manual qualified evidence where legitimate."
+    },
+    {
+      "id": "storage",
+      "interface": "file-placement",
+      "optional": true,
+      "scope": "Retained proof and document bytes",
+      "rationale": "Retained proof and document bytes",
+      "absenceMode": "Native document data remains; evidence requiring bytes stays pending."
+    },
+    {
+      "id": "storage",
+      "interface": "file-delivery",
+      "optional": true,
+      "scope": "Retained document delivery",
+      "rationale": "Retained document delivery",
+      "absenceMode": "No unauthorised link or fabricated evidence availability."
+    },
+    {
+      "id": "storage",
+      "interface": "file-deletion",
+      "optional": true,
+      "scope": "Retained byte disposition",
+      "rationale": "Retained byte disposition",
+      "absenceMode": "Report pending or held disposition."
+    },
+    {
+      "id": "content-security",
+      "interface": "eligibility",
+      "optional": true,
+      "scope": "External attachments",
+      "rationale": "External attachments",
+      "absenceMode": "Quarantine until qualified safe."
+    },
+    {
+      "id": "content-security",
+      "interface": "assessment-request",
+      "optional": true,
+      "scope": "External attachment assessment",
+      "rationale": "External attachment assessment",
+      "absenceMode": "Do not expose unassessed evidence."
+    },
+    {
+      "id": "notifications",
+      "interface": "notice-intake",
+      "optional": true,
+      "scope": "Enabled notification delivery",
+      "rationale": "Enabled notification delivery",
+      "absenceMode": "Native instructions and exception queue remain; no delivery claim."
+    },
+    {
+      "id": "task",
+      "interface": "task-assignment",
+      "optional": true,
+      "scope": "Selected external task coordination",
+      "rationale": "Selected external task coordination",
+      "absenceMode": "Native operational queue remains."
+    },
+    {
+      "id": "search",
+      "interface": "search-query",
+      "optional": true,
+      "scope": "Selected reusable free-text discovery",
+      "rationale": "Selected reusable free-text discovery",
+      "absenceMode": "Exact and filtered native queries remain."
+    },
+    {
+      "id": "caching",
+      "interface": "cache-read",
+      "optional": true,
+      "scope": "Selected derived acceleration",
+      "rationale": "Selected derived acceleration",
+      "absenceMode": "Recompute from source."
+    },
+    {
+      "id": "caching",
+      "interface": "cache-write",
+      "optional": true,
+      "scope": "Selected derived acceleration",
+      "rationale": "Selected derived acceleration",
+      "absenceMode": "Recompute from source."
+    },
+    {
+      "id": "caching",
+      "interface": "cache-invalidation",
+      "optional": true,
+      "scope": "Selected derived acceleration",
+      "rationale": "Selected derived acceleration",
+      "absenceMode": "Bypass stale cache."
+    },
+    {
+      "id": "observability",
+      "interface": "signal-intake",
+      "optional": true,
+      "scope": "Selected common monitoring",
+      "rationale": "Selected common monitoring",
+      "absenceMode": "Native scoped health remains."
+    },
+    {
+      "id": "export",
+      "interface": "generate-file",
+      "optional": true,
+      "scope": "Expanded document formats",
+      "rationale": "Expanded document formats",
+      "absenceMode": "Native JSON/CSV and printable data remain."
+    },
+    {
+      "id": "localisation",
+      "interface": "translation-handoff",
+      "optional": true,
+      "scope": "Selected authored content translation",
+      "rationale": "Selected authored content translation",
+      "absenceMode": "Preserve source language and interface catalogue."
+    },
+    {
+      "id": "help",
+      "interface": "contextual-help",
+      "optional": true,
+      "scope": "Selected host Help presentation",
+      "rationale": "Selected host Help presentation",
+      "absenceMode": "Native resources contributed; no duplicate help centre."
+    },
+    {
+      "id": "theme-manager",
+      "interface": "effective-theme",
+      "optional": true,
+      "scope": "Nuxt workspace mode",
+      "rationale": "Nuxt workspace mode",
+      "absenceMode": "Headless core remains; do not activate nonconforming GUI."
+    },
+    {
+      "id": "ui",
+      "interface": "component-library",
+      "optional": true,
+      "scope": "Nuxt workspace mode",
+      "rationale": "Nuxt workspace mode",
+      "absenceMode": "Headless core remains; do not activate nonconforming GUI."
+    },
+    {
+      "id": "subscription",
+      "interface": "entitlement-decision",
+      "optional": true,
+      "scope": "Applicable commercial entitlement",
+      "rationale": "Applicable commercial entitlement",
+      "absenceMode": "Hold admission if required decision unknown; protect existing custody."
+    },
+    {
+      "id": "storage",
+      "interface": "staged-transfer",
+      "optional": true,
+      "scope": "Scoped proof attachment transfer",
+      "rationale": "Scoped proof attachment transfer",
+      "absenceMode": "Manual evidence where qualified policy permits; required attachments remain pending."
+    },
+    {
+      "id": "storage",
+      "interface": "byte-integrity",
+      "optional": true,
+      "scope": "Retained proof and document integrity",
+      "rationale": "Retained proof and document integrity",
+      "absenceMode": "No unverified byte evidence accepted or exposed."
+    }
+  ],
+  "relationships": [
+    {
+      "target": "order",
+      "type": "information-exchange",
+      "rationale": "Source-owned public cooperation; see canonical record."
+    },
+    {
+      "target": "inventory",
+      "type": "information-exchange",
+      "rationale": "Source-owned public cooperation; see canonical record."
+    },
+    {
+      "target": "warehouse",
+      "type": "information-exchange",
+      "rationale": "Source-owned public cooperation; see canonical record."
+    },
+    {
+      "target": "location",
+      "type": "information-exchange",
+      "rationale": "Source-owned public cooperation; see canonical record."
+    },
+    {
+      "target": "facility",
+      "type": "information-exchange",
+      "rationale": "Source-owned public cooperation; see canonical record."
+    },
+    {
+      "target": "asset",
+      "type": "information-exchange",
+      "rationale": "Source-owned public cooperation; see canonical record."
+    },
+    {
+      "target": "accounting",
+      "type": "information-exchange",
+      "rationale": "Source-owned public cooperation; see canonical record."
+    },
+    {
+      "target": "integrations",
+      "type": "information-exchange",
+      "rationale": "Source-owned public cooperation; see canonical record."
+    },
+    {
+      "target": "booking",
+      "type": "information-exchange",
+      "rationale": "Scoped public-contract cooperation and ownership as defined in the canonical Logistics specification."
+    },
+    {
+      "target": "employment",
+      "type": "information-exchange",
+      "rationale": "Scoped public-contract cooperation and ownership as defined in the canonical Logistics specification."
+    },
+    {
+      "target": "workforce-scheduling",
+      "type": "information-exchange",
+      "rationale": "Scoped public-contract cooperation and ownership as defined in the canonical Logistics specification."
+    },
+    {
+      "target": "verification",
+      "type": "information-exchange",
+      "rationale": "Scoped public-contract cooperation and ownership as defined in the canonical Logistics specification."
+    },
+    {
+      "target": "party",
+      "type": "information-exchange",
+      "rationale": "Scoped public-contract cooperation and ownership as defined in the canonical Logistics specification."
+    },
+    {
+      "target": "pricing",
+      "type": "information-exchange",
+      "rationale": "Scoped public-contract cooperation and ownership as defined in the canonical Logistics specification."
+    },
+    {
+      "target": "billing",
+      "type": "information-exchange",
+      "rationale": "Scoped public-contract cooperation and ownership as defined in the canonical Logistics specification."
+    },
+    {
+      "target": "invoice",
+      "type": "information-exchange",
+      "rationale": "Scoped public-contract cooperation and ownership as defined in the canonical Logistics specification."
+    },
+    {
+      "target": "privacy",
+      "type": "information-exchange",
+      "rationale": "Scoped public-contract cooperation and ownership as defined in the canonical Logistics specification."
+    },
+    {
+      "target": "legal-compliance",
+      "type": "information-exchange",
+      "rationale": "Scoped public-contract cooperation and ownership as defined in the canonical Logistics specification."
+    },
+    {
+      "target": "policy",
+      "type": "information-exchange",
+      "rationale": "Scoped public-contract cooperation and ownership as defined in the canonical Logistics specification."
+    },
+    {
+      "target": "workflow",
+      "type": "information-exchange",
+      "rationale": "Scoped public-contract cooperation and ownership as defined in the canonical Logistics specification."
+    },
+    {
+      "target": "task",
+      "type": "information-exchange",
+      "rationale": "Scoped public-contract cooperation and ownership as defined in the canonical Logistics specification."
+    },
+    {
+      "target": "notifications",
+      "type": "information-exchange",
+      "rationale": "Scoped public-contract cooperation and ownership as defined in the canonical Logistics specification."
+    },
+    {
+      "target": "reporting",
+      "type": "information-exchange",
+      "rationale": "Scoped public-contract cooperation and ownership as defined in the canonical Logistics specification."
+    },
+    {
+      "target": "search",
+      "type": "information-exchange",
+      "rationale": "Scoped public-contract cooperation and ownership as defined in the canonical Logistics specification."
+    },
+    {
+      "target": "observability",
+      "type": "information-exchange",
+      "rationale": "Scoped public-contract cooperation and ownership as defined in the canonical Logistics specification."
+    },
+    {
+      "target": "subscription",
+      "type": "information-exchange",
+      "rationale": "Scoped public-contract cooperation and ownership as defined in the canonical Logistics specification."
+    },
+    {
+      "target": "storage",
+      "type": "information-exchange",
+      "rationale": "Scoped public-contract cooperation and ownership as defined in the canonical Logistics specification."
+    },
+    {
+      "target": "content-security",
+      "type": "information-exchange",
+      "rationale": "Scoped public-contract cooperation and ownership as defined in the canonical Logistics specification."
+    },
+    {
+      "target": "configuration",
+      "type": "information-exchange",
+      "rationale": "Scoped public-contract cooperation and ownership as defined in the canonical Logistics specification."
+    },
+    {
+      "target": "audit",
+      "type": "information-exchange",
+      "rationale": "Scoped public-contract cooperation and ownership as defined in the canonical Logistics specification."
+    },
+    {
+      "target": "logging",
+      "type": "information-exchange",
+      "rationale": "Scoped public-contract cooperation and ownership as defined in the canonical Logistics specification."
+    },
+    {
+      "target": "message-queue",
+      "type": "information-exchange",
+      "rationale": "Scoped public-contract cooperation and ownership as defined in the canonical Logistics specification."
+    },
+    {
+      "target": "scheduler",
+      "type": "information-exchange",
+      "rationale": "Scoped public-contract cooperation and ownership as defined in the canonical Logistics specification."
+    },
+    {
+      "target": "help",
+      "type": "information-exchange",
+      "rationale": "Scoped public-contract cooperation and ownership as defined in the canonical Logistics specification."
+    },
+    {
+      "target": "localisation",
+      "type": "information-exchange",
+      "rationale": "Scoped public-contract cooperation and ownership as defined in the canonical Logistics specification."
+    },
+    {
+      "target": "export",
+      "type": "information-exchange",
+      "rationale": "Scoped public-contract cooperation and ownership as defined in the canonical Logistics specification."
+    },
+    {
+      "target": "identity",
+      "type": "information-exchange",
+      "rationale": "Scoped public-contract cooperation and ownership as defined in the canonical Logistics specification."
+    },
+    {
+      "target": "authentication",
+      "type": "information-exchange",
+      "rationale": "Scoped public-contract cooperation and ownership as defined in the canonical Logistics specification."
+    },
+    {
+      "target": "authorisation",
+      "type": "information-exchange",
+      "rationale": "Scoped public-contract cooperation and ownership as defined in the canonical Logistics specification."
+    },
+    {
+      "target": "clock",
+      "type": "information-exchange",
+      "rationale": "Scoped public-contract cooperation and ownership as defined in the canonical Logistics specification."
+    },
+    {
+      "target": "random-signature",
+      "type": "information-exchange",
+      "rationale": "Scoped public-contract cooperation and ownership as defined in the canonical Logistics specification."
+    },
+    {
+      "target": "cryptographic",
+      "type": "information-exchange",
+      "rationale": "Scoped public-contract cooperation and ownership as defined in the canonical Logistics specification."
+    },
+    {
+      "target": "error-normalisation",
+      "type": "information-exchange",
+      "rationale": "Scoped public-contract cooperation and ownership as defined in the canonical Logistics specification."
+    },
+    {
+      "target": "caching",
+      "type": "information-exchange",
+      "rationale": "Scoped public-contract cooperation and ownership as defined in the canonical Logistics specification."
+    },
+    {
+      "target": "theme-manager",
+      "type": "information-exchange",
+      "rationale": "Scoped public-contract cooperation and ownership as defined in the canonical Logistics specification."
+    },
+    {
+      "target": "ui",
+      "type": "information-exchange",
+      "rationale": "Scoped public-contract cooperation and ownership as defined in the canonical Logistics specification."
+    }
+  ],
+  "governingDecisions": [
+    "ADR-0001",
+    "ADR-0002",
+    "ADR-0003",
+    "ADR-0004",
+    "ADR-0005",
+    "ADR-0006",
+    "ADR-0008",
+    "ADR-0009",
+    "ADR-0010",
+    "ADR-0011",
+    "ADR-0012",
+    "ADR-0013",
+    "ADR-0015",
+    "ADR-0016",
+    "ADR-0017",
+    "ADR-0018",
+    "ADR-0019",
+    "ADR-0020",
+    "ADR-0021",
+    "ADR-0022"
+  ],
+  "unresolvedRelationships": []
+}
